@@ -40,3 +40,24 @@ export/
 .env
 .env.local
 .env.*.local
+
+# ============================================================
+# Dependencias y artefactos generados
+# ============================================================
+node_modules/
+dist/
+build/
+.vite/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs y archivos temporales
+*.log
+*.tmp

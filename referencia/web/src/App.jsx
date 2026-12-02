@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 
-const vacio = { isbn: "", titulo: "", autor: "", anio: "" };
+const vacio = { nombre: "", marca: "", categoria: "", precio: "", stock: "" };
+const moneda = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
 export default function App() {
-  const [libros, setLibros] = useState([]);
+  const [productos, setProductos] = useState([]);
   const [version, setVersion] = useState("…");
   const [form, setForm] = useState(vacio);
   const [error, setError] = useState("");
 
   async function cargar() {
-    const respuesta = await fetch("/api/libros");
-    setLibros(await respuesta.json());
+    const respuesta = await fetch("/api/productos");
+    setProductos(await respuesta.json());
   }
 
   useEffect(() => {
@@ -21,10 +22,10 @@ export default function App() {
   async function guardar(evento) {
     evento.preventDefault();
     setError("");
-    const respuesta = await fetch("/api/libros", {
+    const respuesta = await fetch("/api/productos", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, anio: Number(form.anio) }),
+      body: JSON.stringify({ ...form, precio: Number(form.precio), stock: Number(form.stock) }),
     });
     if (!respuesta.ok) {
       const cuerpo = await respuesta.json();
@@ -44,25 +45,26 @@ export default function App() {
 
   return (
     <main style={{ fontFamily: "system-ui, sans-serif", maxWidth: 720, margin: "2rem auto", padding: "0 1rem" }}>
-      <h1>Biblioteca</h1>
+      <h1>Tienda de cosméticos</h1>
       <p>Versión desplegada: <strong>{version}</strong></p>
 
       <form onSubmit={guardar} style={{ display: "grid", gap: "0.5rem", marginBottom: "1.5rem" }}>
-        <input placeholder="ISBN" {...campo("isbn")} />
-        <input placeholder="Título" {...campo("titulo")} />
-        <input placeholder="Autor" {...campo("autor")} />
-        <input placeholder="Año" type="number" {...campo("anio")} />
-        <button type="submit">Agregar libro</button>
+        <input placeholder="Nombre del producto" {...campo("nombre")} />
+        <input placeholder="Marca" {...campo("marca")} />
+        <input placeholder="Categoría" {...campo("categoria")} />
+        <input placeholder="Precio (COP)" type="number" min="0.01" step="0.01" {...campo("precio")} />
+        <input placeholder="Stock" type="number" min="0" step="1" {...campo("stock")} />
+        <button type="submit">Agregar producto</button>
         {error && <p role="alert" style={{ color: "crimson" }}>{error}</p>}
       </form>
 
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <thead>
-          <tr><th align="left">ISBN</th><th align="left">Título</th><th align="left">Autor</th><th align="left">Año</th></tr>
+          <tr><th align="left">Producto</th><th align="left">Marca</th><th align="left">Categoría</th><th align="right">Precio</th><th align="right">Stock</th></tr>
         </thead>
         <tbody>
-          {libros.map((l) => (
-            <tr key={l.id}><td>{l.isbn}</td><td>{l.titulo}</td><td>{l.autor}</td><td>{l.anio}</td></tr>
+          {productos.map((p) => (
+            <tr key={p.id}><td>{p.nombre}</td><td>{p.marca}</td><td>{p.categoria}</td><td align="right">{moneda.format(p.precio)}</td><td align="right">{p.stock}</td></tr>
           ))}
         </tbody>
       </table>

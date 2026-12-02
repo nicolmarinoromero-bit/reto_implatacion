@@ -6,6 +6,7 @@ Deliberadamente pequeña: su objetivo es tener algo real que implantar
 
 import os
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from pathlib import Path
 
 import psycopg
@@ -51,7 +52,7 @@ async def ciclo_de_vida(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="Biblioteca — API de referencia", version=APP_VERSION, lifespan=ciclo_de_vida)
+app = FastAPI(title="Tienda de cosméticos", version=APP_VERSION, lifespan=ciclo_de_vida)
 
 
 class LibroNuevo(BaseModel):
@@ -62,6 +63,18 @@ class LibroNuevo(BaseModel):
 
 
 class Libro(LibroNuevo):
+    id: int
+
+
+class ProductoNuevo(BaseModel):
+    nombre: str = Field(min_length=1, max_length=80)
+    marca: str = Field(min_length=1, max_length=60)
+    categoria: str = Field(min_length=1, max_length=50)
+    precio: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    stock: int = Field(ge=0)
+
+
+class Producto(ProductoNuevo):
     id: int
 
 
@@ -99,6 +112,26 @@ def crear_libro(libro: LibroNuevo):
     except psycopg.errors.UniqueViolation:
         raise HTTPException(status_code=409, detail="ya existe un libro con ese ISBN")
     return Libro(id=fila[0], **libro.model_dump())
+
+
+@app.get("/api/productos", response_model=list[Producto])
+def listar_productos():
+    with conectar() as conn:
+        filas = conn.execute(
+            "SELECT id, nombre, marca, categoria, precio, stock FROM productos ORDER BY id"
+        ).fetchall()
+    return [Producto(id=f[0], nombre=f[1], marca=f[2], categoria=f[3], precio=f[4], stock=f[5]) for f in filas]
+
+
+@app.post("/api/productos", response_model=Producto, status_code=201)
+def crear_producto(producto: ProductoNuevo):
+    with conectar() as conn:
+        fila = conn.execute(
+            "INSERT INTO productos (nombre, marca, categoria, precio, stock) "
+            "VALUES (%s, %s, %s, %s, %s) RETURNING id",
+            (producto.nombre, producto.marca, producto.categoria, producto.precio, producto.stock),
+        ).fetchone()
+    return Producto(id=fila[0], **producto.model_dump())
 
 
 # El frontend React compilado se sirve desde la misma aplicación: una sola imagen,
